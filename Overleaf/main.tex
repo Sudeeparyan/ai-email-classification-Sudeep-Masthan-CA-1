@@ -1,0 +1,376 @@
+\documentclass[11pt,a4paper]{article}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{setspace}
+\usepackage{enumitem}
+
+% Tighter page geometry
+\geometry{
+    left=2cm,
+    right=2cm,
+    top=2cm,
+    bottom=2cm
+}
+
+% No headers - plain page style
+\pagestyle{plain}
+
+% Hyperref setup
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=cyan
+}
+
+% Code listing style
+\lstset{
+    basicstyle=\ttfamily\scriptsize,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10},
+    columns=fullflexible,
+    aboveskip=3pt,
+    belowskip=3pt
+}
+
+% Compact spacing
+\setstretch{1.0}
+\setlength{\parskip}{0.3em}
+\setlength{\parindent}{0pt}
+\titlespacing*{\section}{0pt}{1ex}{0.5ex}
+\titlespacing*{\subsection}{0pt}{0.8ex}{0.4ex}
+\titlespacing*{\subsubsection}{0pt}{0.5ex}{0.3ex}
+\setlength{\intextsep}{4pt}
+\setlength{\floatsep}{4pt}
+\setlength{\textfloatsep}{6pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{2pt}
+
+% Compact lists
+\setlist{noitemsep,topsep=2pt,parsep=1pt,partopsep=0pt}
+
+% Smaller captions
+\captionsetup{font=small,skip=3pt}
+
+% Title
+\title{
+    \vspace{-1.5cm}
+    \textbf{Continuous Assessment 1} \\
+    \large Engineering and Evaluating Artificial Intelligence \\
+    \large Multi-Label Email Classification Architecture
+}
+\author{
+    \textbf{Mastan Vali Shaik } (x24226807@student.ncirl.ie) \\
+    \textbf{Sudeep Aryan Gaddameedi} (x24277487@student.ncirl.ie) \\[0.2cm]
+    Programme: MSCAI1 \quad | \quad Assessment Type: Project \\[0.2cm]
+    GitHub: \url{https://github.com/Sudeeparyan/ai-email-classification-Sudeep-Masthan-CA-1.git}
+}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\vspace{-0.5cm}
+\subsection*{Contribution Report}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.5cm}>{\raggedright\arraybackslash}p{10.5cm}@{}}
+\toprule
+\textbf{Team Member} & \textbf{Contributions} \\
+\midrule
+Masthan Vali Shaik & Design Choice 1 implementation, preprocessing, TF-IDF embeddings, documentation, architecture diagrams \\
+Sudeep Aryan Gaddameedi & Design Choice 2 implementation, hierarchical classifier, model abstraction, testing, results analysis \\
+\bottomrule
+\end{tabular}
+
+%==============================================================================
+\section{Introduction}
+%==============================================================================
+
+This project extends a single-label email clasification system into a multi-label architecture handling dependent label structures. The original system classified only Type 2 as a single dependent variable. The extended version handles Type 2,  Type 3, and Type 4 as dependent variables, while Type 1 is excluded (single class, no prediction needed).
+
+Two architectural design choices are implemented and compared:
+\begin{itemize}
+    \item \textbf{Chained Multi-outputs}: Label levels concatenated into progressively combined targets
+    \item \textbf{Hierarchical Modelling}: Output of one classification level filters data for subsequent levels
+\end{itemize}
+
+%==============================================================================
+\section{Existing Project Overview}
+%==============================================================================
+
+The implementation follows separation of concerns with dedicated modules for preprocessing, feature extraction, data encapsulation, model abstraction, and configuration management.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{10.3cm}@{}}
+\toprule
+\textbf{Module} & \textbf{Purpose} \\
+\midrule
+main.py & Main controller orchestrating the pipeline \\
+preprocess.py & Data loading, cleaning, deduplication, translation \\
+embeddings.py & TF-IDF feature vector conversion \\
+modelling/data\_model.py & Train/test data encapsulation \\
+model/base.py & Abstract model interface \\
+model/randomforest.py & RandomForest classifier implementation \\
+chained\_classifier.py & Chained multi-output classification (Design Choice 1) \\
+hierarchical\_classifier.py & Hierarchical modelling (Design Choice 2) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%==============================================================================
+\section{Dataset Description}
+%==============================================================================
+
+Two datasets are used: \textbf{AppGallery.csv} and \textbf{Purchasing.csv}. Fields include Ticket Summary, Interaction content, and Type 1-4 classification labels. Type 1 is ignored (single class). Text features are derived from Ticket Summary and Interaction content, converted to TF-IDF vectors (max 5000 features, ngram 1-2). After preprocessing: 201 records, TF-IDF matrix shape (201, 5000).
+
+%==============================================================================
+\section{Design Choice 1 - Chained Multi-outputs}
+%==============================================================================
+
+A single model pipeline evalutes progressively combined label targets: Type 2 $\rightarrow$ Type 2+Type 3 $\rightarrow$ Type 2+Type 3+Type 4.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{images/1.png}
+\caption{Chained Multi-outputs Architecture}
+\end{figure}
+
+The pipeline processes raw email data through preprocessing, then builds hierarchical labels into increasingly complex targets. TF-IDF converts text to numerical representation. The abstract model interface guarantees uniform access to training and prediction functions. A RandomForest classifier makes predictions at each chain level.
+
+\textbf{Strengths}: Simple implementation, consistent model interface, constant feature format across levels. \\
+\textbf{Limitations}: Error propagation from earlier predictions, increasing label complexity at deeper levels.
+
+%==============================================================================
+\section{Design Choice 2 - Hierarchical Modelling}
+%==============================================================================
+
+Model instances are chained through filtered datasets. Predictions at one level determine which data subset passes to the next level.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{images/2.png}
+\caption{Hierarchical Modelling Architecture}
+\end{figure}
+
+The first classifier predicts Type 2, filtering the dataset into subsets by predicted classes. Each subset passes to second-level classifiers for Type 3 prediction. The process repeats  for Type 4. Branches with insufficient data ($<$5 records) are skipped.
+
+\textbf{Strengths}: Fine-grained evaluation, branch-level analysis, specialized models per subset. \\
+\textbf{Limitations}: Higher complexity, small branch datasets, more models to maintain.
+
+%==============================================================================
+\section{Architecture Components and Connectors}
+%==============================================================================
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{images/3.png}
+\caption{Design Choice 1 - Components Diagram}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{images/4.png}
+\caption{Design Choice 2 - Components Diagram}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{5.8cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
+\toprule
+\textbf{Aspect} & \textbf{Design Choice 1} & \textbf{Design Choice 2} \\
+\midrule
+Controller & main.py orchestrates linear pipeline & main.py controls hierarchical execution \\
+Classification & chained\_classifier.py creates chained labels & hierarchical\_classifier.py handles filtering \\
+Model Usage & Single RF instance, three runs & Multiple RF instances per branch \\
+Data Flow & Full dataset at all levels & Filtered subsets per branch \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{images/5.png}
+\caption{Design Choice 1 - Connectors Diagram}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{images/6.png}
+\caption{Design Choice 2 - Connectors Diagram}
+\end{figure}
+
+\textbf{Key Connectors}: Function calls connect modules; Data objects pass train/test splits; Method connectors use train(), predict(), print\_results() uniformly; Inheritance connects RandomForest to BaseModel. DC2 adds filtering connectors and iteration through unique classes.
+
+%==============================================================================
+\section{Data Elements}
+%==============================================================================
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{images/7.png}
+\caption{Data Elements - Design Choice 1 (Chained Multi-outputs)}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{images/8.png}
+\caption{Data Elements - Design Choice 2 (Hierarchical Modelling)}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{6cm}>{\raggedright\arraybackslash}p{6cm}@{}}
+\toprule
+\textbf{Element} & \textbf{Design Choice 1} & \textbf{Design Choice 2} \\
+\midrule
+Input & AppGallery.csv, Purchasing.csv & Same \\
+Features & TF-IDF matrix (201 x 5000) & TF-IDF recomputed per branch \\
+Targets & y\_chain1, y\_chain2, y\_chain3 & Branch-specific labels \\
+Predictions & Single prediction per level & predicted\_type2, predicted\_type3 per branch \\
+Data Object & Single encapsulated object & LevelData per branch \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%==============================================================================
+\section{Implementation}
+%==============================================================================
+
+\begin{lstlisting}
+project/
+|-- main.py              # Controller
+|-- Config.py            # Constants
+|-- preprocess.py        # Data cleaning
+|-- embeddings.py        # TF-IDF
+|-- data/                # CSV datasets
+|-- model/
+|   |-- base.py          # Abstract interface
+|   |-- randomforest.py  # RF implementation
+|-- modelling/
+|   |-- data_model.py    # Data encapsulation
+|-- design_choice_1/
+|   |-- chained_classifier.py
+|-- design_choice_2/
+    |-- hierarchical_classifier.py
+\end{lstlisting}
+
+%==============================================================================
+\section{Results}
+%==============================================================================
+
+\subsection{Design Choice 1 - Chained Results}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{4.5cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\toprule
+\textbf{Level} & \textbf{Target} & \textbf{Accuracy} & \textbf{Observation} \\
+\midrule
+1 & Type 2 & 80\% & Strong for Problem/Fault, Suggestion \\
+2 & Type 2 + Type 3 & 68\% & Drops due to label complexity \\
+3 & Type 2 + Type 3 + Type 4 & 68\% & Many combined classes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3cm}llll@{}}
+\toprule
+\textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Support} \\
+\midrule
+Others & 1.00 & 0.50 & 0.67 & 6 \\
+Problem/Fault & 0.79 & 0.85 & 0.81 & 13 \\
+Suggestion & 0.79 & 0.86 & 0.83 & 22 \\
+\midrule
+\textbf{Weighted Avg} & \textbf{0.82} & \textbf{0.80} & \textbf{0.80} & \textbf{41} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Design Choice 2 - Hierarchical Results}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{2cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{4cm}@{}}
+\toprule
+\textbf{Level/Branch} & \textbf{Target} & \textbf{Accuracy} & \textbf{Remarks} \\
+\midrule
+Level 1 (All) & Type 2 & 80\% & Same as DC1 baseline \\
+\midrule
+Others $\rightarrow$ & Type 3 & 100\% & All Unknown \\
+Problem/Fault $\rightarrow$ & Type 3 & 62\% & Multiple classes \\
+Suggestion $\rightarrow$ & Type 3 & 68\% & Payment dominant \\
+\midrule
+Others $\rightarrow$ Unknown $\rightarrow$ & Type 4 & 100\% & Single class \\
+Problem/Fault $\rightarrow$ Third Party $\rightarrow$ & Type 4 & 100\% & Refund class \\
+Problem/Fault $\rightarrow$ Coupon $\rightarrow$ & Type 4 & 83\% & Good performance \\
+Suggestion $\rightarrow$ VIP $\rightarrow$ & Type 4 & 100\% & Perfect \\
+Suggestion $\rightarrow$ Payment $\rightarrow$ & Type 4 & 77\% & Subscription dominant \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Comparison}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\toprule
+\textbf{Criteria} & \textbf{Chained} & \textbf{Hierarchical} \\
+\midrule
+Complexity & Low & High \\
+Structure & Linear pipeline & Tree-based branching \\
+Accuracy & Decreases with depth & Varies by branch \\
+Data Usage & Full dataset & Filtered subsets \\
+Models & One type, three runs & Multiple instances \\
+Stability & More stable & Sensitive to small branches \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%==============================================================================
+\section{Discussion and Conclusion}
+%==============================================================================
+
+\textbf{Design Choice 1}: Achieved 80\% accuracy at Level 1, dropping to 68\% at deeper levels due to exponentially increasing combined label classes. Error propagation is expected in chained architectures.
+
+\textbf{Design Choice 2}: Produced varying performance across branches. Homogeneous branches achieved excellent accuracy (up to 100\%), while small sample branches showed less stability due to progressive filtering reducing available data.
+
+\textbf{Trade-offs}: Chained Multi-outputs is simpler to implement and maintain. Hierarchical Modelling allows branch-specific analysis but requires more complexity and is affected by data scarcity. Both satisfy key softwere engineering requirements: separation of concerns, data encapsulation, and model abstraction through a common interface.
+
+This project demonstrates that multi-label classification can be approached architecturally in multiple ways depending on the trade-off between simplicity and analytical granularity.
+
+%==============================================================================
+\section*{References}
+%==============================================================================
+
+\begin{enumerate}[leftmargin=*]
+    \item Read, J., et al. (2011). Classifier chains for multi-label classification. \textit{Machine Learning}, 85(3), 333-359.
+    \item scikit-learn. RandomForestClassifier. \url{https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html}
+    \item scikit-learn. TfidfVectorizer. \url{https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html}
+    \item Silla, C.N. \& Freitas, A.A. (2010). A survey of hierarchical classification. \textit{Data Mining and Knowledge Discovery}, 22(1-2), 31-72.
+\end{enumerate}
+
+\end{document}
