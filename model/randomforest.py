@@ -30,5 +30,5 @@ class RandomForest(BaseModel):
 
     def print_results(self, data) -> None:
         print(f"\n=== Results for {self.model_name} ===")
-        print(classification_report(data.get_type_y_test(), self.predictions))
+        print(classification_report(data.get_type_y_test(), self.predictions, zero_division=0))
 
