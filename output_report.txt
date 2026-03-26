@@ -1,0 +1,133 @@
+Warning: deep-translator or langdetect not installed. Translation will be skipped.
+================================================================================
+MULTI-LABEL EMAIL CLASSIFICATION SYSTEM
+================================================================================
+
+[1] Loading data...
+    Loaded 206 records
+
+[2] Preprocessing data...
+De-duplication: 206 -> 202 records
+Noise removal complete. Records remaining: 201
+Translation skipped (libraries not available)
+    After preprocessing: 201 records
+
+[3] Generating TF-IDF embeddings...
+TF-IDF embeddings generated. Shape: (201, 5000)
+
+[4] Creating data object...
+
+================================================================================
+DESIGN DECISION 1: CHAINED MULTI-OUTPUT CLASSIFICATION
+================================================================================
+One model instance classifies combined labels:
+  - Type2
+  - Type2 + Type3 (combined)
+  - Type2 + Type3 + Type4 (combined)
+
+============================================================
+TRAINING CHAINED MULTI-OUTPUT MODELS
+============================================================
+
+Training Model 1: Type2 classification...
+Training Model 2: Type2+Type3 combined classification...
+Training Model 3: Type2+Type3+Type4 combined classification...
+
+============================================================
+CHAINED MULTI-OUTPUT EVALUATION RESULTS
+============================================================
+Total test samples: 41
+------------------------------------------------------------
+Type2 Accuracy:               0.8293 (34/41)
+Type2+Type3 Chained Accuracy: 0.7317 (30/41)
+Type2+Type3+Type4 Chained:    0.6829 (28/41)
+============================================================
+
+Type2 Classification Report:
+               precision    recall  f1-score   support
+
+       Others       0.80      0.57      0.67         7
+Problem/Fault       0.82      0.88      0.85        16
+   Suggestion       0.84      0.89      0.86        18
+
+     accuracy                           0.83        41
+    macro avg       0.82      0.78      0.79        41
+ weighted avg       0.83      0.83      0.82        41
+
+
+================================================================================
+DESIGN DECISION 2: HIERARCHICAL MODELING
+================================================================================
+Multiple model instances in a hierarchy:
+  - Level 1: One model for Type2
+  - Level 2: One model per Type2 class for Type3
+  - Level 3: One model per Type2+Type3 combination for Type4
+
+Building hierarchical data structure...
+Type2 classes: ['Others', 'Problem/Fault', 'Suggestion']
+  Skipping Type3 for 'Others' - insufficient samples (0)
+  Level 2: Type3|Problem/Fault - 77 samples
+    Level 3: Type4|Problem/Fault|AppGallery-Install/Upgrade - 17 samples
+    Level 3: Type4|Problem/Fault|Third Party APPs - 11 samples
+    Level 3: Type4|Problem/Fault|Coupon/Gifts/Points Issues - 26 samples
+    Level 3: Type4|Problem/Fault|AppGallery-Use - 5 samples
+    Level 3: Type4|Problem/Fault|VIP / Offers / Promotions - 5 samples
+    Level 3: Type4|Problem/Fault|Payment issue - 7 samples
+  Level 2: Type3|Suggestion - 90 samples
+    Level 3: Type4|Suggestion|AppGallery-Use - 4 samples
+    Level 3: Type4|Suggestion|VIP / Offers / Promotions - 8 samples
+    Level 3: Type4|Suggestion|General - 7 samples
+    Level 3: Type4|Suggestion|Payment - 57 samples
+    Level 3: Type4|Suggestion|Invoice - 8 samples
+
+============================================================
+TRAINING HIERARCHICAL MODELS
+============================================================
+
+Level 1 (Type2): Trained on 160 samples
+
+Level 2 (Type3 per Type2 class):
+  Type3|Problem/Fault: Trained on 61 samples, 7 classes
+  Type3|Suggestion: Trained on 72 samples, 6 classes
+
+Level 3 (Type4 per Type2+Type3 combination):
+  Type4|Problem/Fault|AppGallery-Install/Upgrade: Trained on 13 samples
+  Type4|Problem/Fault|Third Party APPs: Trained on 8 samples
+  Type4|Problem/Fault|Coupon/Gifts/Points Issues: Trained on 20 samples
+  Type4|Problem/Fault|AppGallery-Use: Trained on 4 samples
+  Type4|Problem/Fault|VIP / Offers / Promotions: Trained on 4 samples
+  Type4|Problem/Fault|Payment issue: Trained on 5 samples
+  Type4|Suggestion|AppGallery-Use: Trained on 3 samples
+  Type4|Suggestion|VIP / Offers / Promotions: Trained on 6 samples
+  Type4|Suggestion|General: Trained on 5 samples
+  Type4|Suggestion|Payment: Trained on 45 samples
+  Type4|Suggestion|Invoice: Trained on 6 samples
+
+============================================================
+HIERARCHICAL EVALUATION RESULTS
+============================================================
+Total test samples: 41
+------------------------------------------------------------
+Level 1 (Type2) Accuracy: 0.8293 (34/41)
+Level 2 (Type3|correct Type2) Accuracy: 1.0000 (30/30)
+Level 3 (Type4|correct Type2,3) Accuracy: 1.0000 (28/28)
+------------------------------------------------------------
+Overall Type2+Type3 Chained Accuracy: 0.7317
+Overall Type2+Type3+Type4 Chained Accuracy: 0.6829
+============================================================
+
+Type2 Classification Report:
+               precision    recall  f1-score   support
+
+       Others       0.80      0.57      0.67         7
+Problem/Fault       0.82      0.88      0.85        16
+   Suggestion       0.84      0.89      0.86        18
+
+     accuracy                           0.83        41
+    macro avg       0.82      0.78      0.79        41
+ weighted avg       0.83      0.83      0.82        41
+
+
+================================================================================
+COMPARISON COMPLETE
+================================================================================
